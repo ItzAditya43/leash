@@ -1,0 +1,9 @@
+traces/
+target/armd
+target/leashd
+target/pilot
+target/keeper
+spikes/ss
+spikes/tick
+__pycache__/
+*.pyc
