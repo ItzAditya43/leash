@@ -87,6 +87,7 @@ if __name__ == "__main__":
     ap.add_argument("cal"); ap.add_argument("burn"); ap.add_argument("flood")
     ap.add_argument("--trials", type=int, default=30)
     ap.add_argument("--fixed", action="store_true", help="Leash's remedy: monitor above the AI (prio 46)")
+    ap.add_argument("--log", help="where to write the results (default traces/fuzz-<config>.json)")
     a = ap.parse_args()
     cal, worst, fl = prove.load(a.cal), prove.load(a.burn), prove.load(a.flood)
     prios = {"monitor": 46} if a.fixed else None
@@ -96,4 +97,4 @@ if __name__ == "__main__":
               f"{'AI CANNOT cause a miss' if p.ai_safe else 'AI CAN cause a miss'}", flush=True)
     target.deploy()
     run(proofs, budget=a.trials, mon_prio=46 if a.fixed else 30,
-        log=os.path.join(target.TRACES, f"fuzz-{'fixed' if a.fixed else 'designed'}.json"))
+        log=a.log or os.path.join(target.TRACES, f"fuzz-{'fixed' if a.fixed else 'designed'}.json"))
