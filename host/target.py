@@ -13,7 +13,7 @@ TARGET = os.environ.get("LEASH_TARGET", "root@127.0.0.1")
 PORT = os.environ.get("LEASH_PORT", "2222")
 OPTS = ["-q", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR",
         "-i", SSH_KEY]
-BINS = ["armd", "leashd", "pilot", "keeper"]
+BINS = ["armd", "leashd", "pilot", "keeper", "leashtap"]
 
 TRIAL = r'''
 cd /tmp/leash; slay -f keeper pilot leashd armd tracelogger >/dev/null 2>&1; sleep 0.2
@@ -33,9 +33,12 @@ def ssh(cmd: str, timeout: int = 120) -> str:
 
 
 def deploy() -> None:
-    ssh("mkdir -p /tmp/leash")
+    """Copy the programs to the target. They go to new names first and are renamed into place, so a binary that is
+    still exiting (text busy) doesn't make the copy fail."""
+    ssh("mkdir -p /tmp/leash/new; slay -f leashtap keeper pilot leashd armd >/dev/null 2>&1; true")
     subprocess.run(["scp", "-O", *OPTS, "-P", PORT, *[os.path.join(ROOT, "target", b) for b in BINS],
-                    f"{TARGET}:/tmp/leash/"], check=True, capture_output=True)
+                    f"{TARGET}:/tmp/leash/new/"], check=True, capture_output=True)
+    ssh("cd /tmp/leash; for b in " + " ".join(BINS) + "; do mv -f new/$b $b; done")
 
 
 def trial(name: str, chaos: str = "none", secs: float = 2.0, warmup: float = 1.0, mon_prio: int = 30) -> tuple[str, str]:

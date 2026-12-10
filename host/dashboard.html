@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leash · provably safe AI on QNX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+:root{--bg:#000;--el:#0d0d10;--line:#24242a;--line2:#3a3a42;--tx:#f4f4f6;--tx2:#c9c9cf;--mute:#85858d;--faint:#5c5c66;
+--red:224 25 63;--redb:255 77 106;--gold:255 191 87;--green:120 230 160}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font:14px/1.5 "Geist",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.mono,.num,.top,.btn,.k{font-family:"Geist Mono",ui-monospace,monospace}
+.app{display:grid;grid-template-rows:auto 1fr auto;height:100vh;padding:18px 24px 18px}
+.top{display:flex;align-items:center;gap:18px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);
+border-bottom:1px solid var(--line);padding-bottom:12px}
+.brand{color:rgb(var(--gold));font-weight:600;letter-spacing:.16em}
+.brand i{display:inline-block;width:7px;height:7px;border-radius:50%;background:rgb(var(--gold));margin-right:8px;vertical-align:1px}
+.sp{flex:1}.badge{border:1px solid var(--line2);border-radius:999px;padding:2px 10px;color:var(--tx2)}
+.badge.fix{border-color:rgb(var(--green)/.5);color:rgb(var(--green))}.badge.bug{border-color:rgb(var(--red)/.5);color:rgb(var(--redb))}
+.dot{width:8px;height:8px;border-radius:50%;background:#444;display:inline-block;margin-right:6px}.dot.on{background:rgb(var(--green))}
+.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);gap:18px;padding:16px 0;min-height:0}
+.scene{position:relative;background:var(--el);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.scene svg{width:100%;height:100%;display:block}
+.cap{position:absolute;left:20px;top:16px;right:20px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.headline{font-family:"Instrument Serif",Georgia,serif;font-size:30px;line-height:1.15;color:var(--tx2);max-width:640px}
+.headline b{font-weight:400;color:var(--tx);border-bottom:1.5px solid rgb(var(--gold)/.7)}
+.mode{font:600 11px "Geist Mono",monospace;letter-spacing:.14em;padding:4px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--tx2)}
+.mode.follow{color:rgb(var(--green));border-color:rgb(var(--green)/.5)}.mode.hold{color:rgb(var(--gold));border-color:rgb(var(--gold)/.5)}
+.mode.estop{color:#fff;background:rgb(var(--red));border-color:rgb(var(--red))}
+.side{display:grid;grid-template-rows:auto auto auto 1fr;gap:12px;min-height:0}
+.card{background:var(--el);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h3{font:600 11px "Geist Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin-bottom:10px;
+display:flex;justify-content:space-between}
+.row{display:grid;grid-template-columns:110px 1fr 1fr 1fr;gap:8px;align-items:baseline;padding:4px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:none}.row .k{color:var(--tx2);font-size:13px}
+.num{font-size:20px;font-weight:500}.num small{font-size:11px;color:var(--mute);font-weight:400;margin-left:4px}
+.red{color:rgb(var(--redb))}.gold{color:rgb(var(--gold))}.green{color:rgb(var(--green))}.mut{color:var(--mute)}
+.lbl{font-size:10px;color:var(--faint);letter-spacing:.08em;text-transform:uppercase;display:block}
+.ai{display:flex;gap:14px;align-items:center}
+.ai .state{font-family:"Instrument Serif",Georgia,serif;font-size:26px;line-height:1}
+.facts{font:12px "Geist Mono",monospace;color:var(--mute);margin-top:8px;line-height:1.7}
+.facts b{color:var(--tx2);font-weight:500}
+.bars{display:grid;gap:6px}.bar{display:grid;grid-template-columns:90px 1fr 70px;gap:10px;align-items:center;font-size:12px}
+.bar .t{height:8px;background:#17171b;border-radius:99px;overflow:hidden}.bar .t i{display:block;height:100%;background:rgb(var(--redb));border-radius:99px;transition:width .2s}
+.bar .t i.ok{background:rgb(var(--green))}.bar .n{font-family:"Geist Mono",monospace;text-align:right;color:var(--tx2)}
+.proof{overflow:auto}.pv{padding:8px 0;border-top:1px solid var(--line);font-size:13px;color:var(--tx2)}.pv:first-of-type{border-top:none}
+.pv .v{font:600 11px "Geist Mono",monospace;letter-spacing:.1em;text-transform:uppercase}
+.btns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btns .lab{font:600 11px "Geist Mono",monospace;letter-spacing:.16em;color:var(--mute);margin-right:6px}
+.btn{background:transparent;color:var(--tx2);border:1px solid var(--line2);border-radius:10px;padding:9px 14px;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--mute);color:var(--tx)}.btn.on{background:rgb(var(--red));border-color:rgb(var(--red));color:#fff}
+.btn.calm{border-color:rgb(var(--green)/.5);color:rgb(var(--green))}.btn.calm.on{background:rgb(var(--green)/.15)}
+.btn small{display:block;font-size:10px;color:var(--faint);font-family:"Geist",sans-serif}
+.btn.on small{color:#ffd0d8}
+.flash{animation:fl .6s ease-out}@keyframes fl{from{opacity:1}to{opacity:0}}
+</style></head><body>
+<div class="app">
+  <div class="top"><span class="brand"><i></i>Leash</span><span>provably safe AI on QNX 8.0</span>
+    <span id="cfg" class="badge">…</span><span class="sp"></span>
+    <span><span id="conn" class="dot"></span><span id="connt">connecting</span></span></div>
+  <div class="main">
+    <div class="scene">
+      <svg id="sv" viewBox="-1.0 -0.75 2.0 1.65" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="cap"><div class="headline" id="head">An AI drives this arm. <b>QNX keeps it on a leash.</b></div>
+        <span id="mode" class="mode">…</span></div>
+    </div>
+    <div class="side">
+      <div class="card"><h3>Hard real-time deadlines <span id="up" class="mut"></span></h3>
+        <div class="row"><span class="k">ctl · 1 kHz</span><span><span class="lbl">cycles</span><span class="num" id="cc">0</span></span>
+          <span><span class="lbl">missed</span><span class="num" id="cm">0</span></span><span><span class="lbl">worst</span><span class="num" id="cw">0</span></span></div>
+        <div class="row"><span class="k">monitor · 200 Hz</span><span><span class="lbl">cycles</span><span class="num" id="mc">0</span></span>
+          <span><span class="lbl">missed</span><span class="num" id="mm">0</span></span><span><span class="lbl">worst</span><span class="num" id="mw">0</span></span></div>
+      </div>
+      <div class="card"><h3>AI pilot <span class="mut" id="pid"></span></h3>
+        <div class="ai"><span class="state" id="ast">driving</span><span class="mut" id="asub"></span></div>
+        <div class="facts">neural-network policy · <b>1,282 parameters</b> · inference on QNX<br>
+          SCHED_SPORADIC <b>2 ms / 10 ms</b> at prio 38 → 5 · root dropped (procnto -P 39)<br>
+          restarts <b id="rs">0</b> · last restart <b id="rt">–</b></div>
+      </div>
+      <div class="card"><h3>Governor · /dev/leash <span class="mut">resource manager</span></h3>
+        <div class="bars">
+          <div class="bar"><span>accepted</span><span class="t"><i class="ok" id="b_acc"></i></span><span class="n" id="n_acc">0</span></div>
+          <div class="bar"><span>keep-out</span><span class="t"><i id="b_keep"></i></span><span class="n" id="n_keep">0</span></div>
+          <div class="bar"><span>unreachable</span><span class="t"><i id="b_reach"></i></span><span class="n" id="n_reach">0</span></div>
+          <div class="bar"><span>too fast</span><span class="t"><i id="b_jump"></i></span><span class="n" id="n_jump">0</span></div>
+          <div class="bar"><span>rate limit</span><span class="t"><i id="b_rate"></i></span><span class="n" id="n_rate">0</span></div>
+        </div></div>
+      <div class="card proof"><h3>Proof <span class="mut">from the kernel trace</span></h3><div id="proof" class="mut">run prove.py --json to show the verdict</div></div>
+    </div>
+  </div>
+  <div class="btns"><span class="lab">ATTACK THE AI</span>
+    <button class="btn calm" data-m="none">calm<small>behave</small></button>
+    <button class="btn" data-m="burn">burn<small>100% CPU</small></button>
+    <button class="btn" data-m="burst">burst<small>worst timing</small></button>
+    <button class="btn" data-m="flood">flood<small>25k cmds/s</small></button>
+    <button class="btn" data-m="rogue">rogue<small>unsafe moves</small></button>
+    <button class="btn" data-m="crash">crash<small>SIGSEGV</small></button>
+    <button class="btn" data-m="hang">hang<small>goes silent</small></button>
+    <button class="btn" data-m="grab">grab<small>prio 63</small></button>
+    <span class="sp"></span><button class="btn" id="reset">reset e-stop</button></div>
+</div>
+<script>
+const L1=.5,L2=.4,KX0=.30,KX1=.62,KY0=-.55,KY1=-.25,ST=[[.62,.30],[.20,.65],[-.45,.40]];
+const sv=document.getElementById('sv'),NS='http://www.w3.org/2000/svg';
+const el=(t,a,p=sv)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+// world: y up -> flip
+const g=el('g',{transform:'scale(1,-1)'});
+el('circle',{cx:0,cy:0,r:L1+L2-.03,fill:'none',stroke:'#1f1f25','stroke-width':.004,'stroke-dasharray':'.015 .012'},g);
+for(let i=-9;i<=9;i++){el('line',{x1:i/10,y1:-.7,x2:i/10,y2:.9,stroke:'#121216','stroke-width':.002},g);}
+for(let i=-7;i<=9;i++){el('line',{x1:-1,y1:i/10,x2:1,y2:i/10,stroke:'#121216','stroke-width':.002},g);}
+const defs=el('defs',{});const pat=el('pattern',{id:'h',width:.03,height:.03,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
+el('line',{x1:0,y1:0,x2:0,y2:.03,stroke:'rgb(224 25 63 / .45)','stroke-width':.008},pat);
+const zone=el('rect',{x:KX0,y:KY0,width:KX1-KX0,height:KY1-KY0,fill:'url(#h)',stroke:'rgb(255 77 106 / .8)','stroke-width':.004,rx:.01},g);
+const zt=el('text',{x:(KX0+KX1)/2,y:-((KY0+KY1)/2)+.012,'text-anchor':'middle',fill:'rgb(255 77 106)','font-size':.026,'font-family':'Geist Mono',transform:'scale(1,-1)'},g);zt.textContent='PERSON · KEEP OUT';
+ST.forEach(([x,y],i)=>{el('circle',{cx:x,cy:y,r:.028,fill:'none',stroke:'rgb(255 191 87 / .55)','stroke-width':.004},g);});
+const trail=el('polyline',{fill:'none',stroke:'rgb(255 191 87 / .35)','stroke-width':.005,'stroke-linecap':'round'},g);
+const tgt=el('g',{},g);el('circle',{cx:0,cy:0,r:.016,fill:'none',stroke:'rgb(120 230 160)','stroke-width':.004},tgt);
+el('line',{x1:-.03,y1:0,x2:.03,y2:0,stroke:'rgb(120 230 160)','stroke-width':.003},tgt);el('line',{x1:0,y1:-.03,x2:0,y2:.03,stroke:'rgb(120 230 160)','stroke-width':.003},tgt);
+el('rect',{x:-.07,y:-.05,width:.14,height:.05,fill:'#1a1a20',stroke:'#3a3a42','stroke-width':.004,rx:.01},g);
+const link1=el('line',{stroke:'#e9e9ee','stroke-width':.045,'stroke-linecap':'round'},g);
+const link2=el('line',{stroke:'#cfcfd6','stroke-width':.035,'stroke-linecap':'round'},g);
+const j0=el('circle',{r:.03,fill:'#000',stroke:'#e9e9ee','stroke-width':.008,cx:0,cy:0},g);
+const j1=el('circle',{r:.024,fill:'#000',stroke:'#e9e9ee','stroke-width':.008},g);
+const hand=el('circle',{r:.02,fill:'rgb(255 191 87)'},g);
+const $=id=>document.getElementById(id);
+let last={},proof=null,t0=null;
+const AIST={none:['driving','neural-network policy, every move checked'],burn:['burning CPU','100% CPU: held to its sporadic budget'],
+ burst:['attacking timing','worst-case bursts found by the fuzzer'],flood:['flooding','25,000 commands/s: rate-limited'],
+ rogue:['rogue','asking for unsafe moves: rejected'],crash:['crashed','restarted by keeper'],hang:['silent','no commands: arm holds safely'],
+ grab:['escaping','tried SCHED_FIFO 63: denied']};
+function fmtus(v){return v>=1000?(v/1000).toFixed(2)+'<small>ms</small>':Math.round(v)+'<small>µs</small>'}
+function bar(id,n,max){$('b_'+id).style.width=Math.min(100,100*Math.log10(1+n)/Math.log10(1+max))+'%';$('n_'+id).textContent=n.toLocaleString()}
+async function tick(){
+  try{const s=await (await fetch('/state')).json();
+    $('conn').className='dot'+(s.connected?' on':'');$('connt').textContent=s.connected?'live from QNX 8.0':'reconnecting';
+    if(!s.connected){return}
+    $('cfg').textContent=s.fixed?'with Leash fix':'as designed';$('cfg').className='badge '+(s.fixed?'fix':'bug');
+    const q1=s.q1,q2=s.q2,ex1=L1*Math.cos(q1),ey1=L1*Math.sin(q1);
+    link1.setAttribute('x1',0);link1.setAttribute('y1',0);link1.setAttribute('x2',ex1);link1.setAttribute('y2',ey1);
+    link2.setAttribute('x1',ex1);link2.setAttribute('y1',ey1);link2.setAttribute('x2',s.x);link2.setAttribute('y2',s.y);
+    j1.setAttribute('cx',ex1);j1.setAttribute('cy',ey1);hand.setAttribute('cx',s.x);hand.setAttribute('cy',s.y);
+    tgt.setAttribute('transform',`translate(${s.tx},${s.ty})`);
+    trail.setAttribute('points',(s.trail||[]).map(p=>p.x+','+p.y).join(' '));
+    const m=['hold','follow','estop'][s.mode]||'hold';$('mode').className='mode '+m;$('mode').textContent={hold:'HOLDING SAFE',follow:'AI DRIVING',estop:'E-STOP'}[m];
+    $('cc').textContent=s.ctl_cycles.toLocaleString();$('cm').innerHTML=s.ctl_misses;$('cw').innerHTML=fmtus(s.ctl_worst_us);
+    $('mc').textContent=s.mon_cycles.toLocaleString();$('mm').innerHTML=s.mon_misses;$('mw').innerHTML=fmtus(s.mon_worst_us);
+    $('mm').className='num'+(s.mon_misses?' red':'');
+    const a=AIST[s.chaos]||AIST.none;$('ast').textContent=a[0];$('asub').textContent=a[1];$('ast').className='state '+(s.chaos==='none'?'green':'red');
+    $('pid').textContent='pid '+s.pilot_pid;$('rs').textContent=s.pilot_restarts;$('rt').textContent=s.last_restart_us?Math.round(s.last_restart_us)+' µs':'–';
+    const tot=s.accepted+s.rej_keepout+s.rej_reach+s.rej_jump+s.rej_rate+10;
+    bar('acc',s.accepted,tot);bar('keep',s.rej_keepout,tot);bar('reach',s.rej_reach,tot);bar('jump',s.rej_jump,tot);bar('rate',s.rej_rate,tot);
+    if(last.rej_keepout!==undefined&&s.rej_keepout>last.rej_keepout){zone.classList.remove('flash');void zone.getBBox();zone.setAttribute('fill','rgb(224 25 63 / .35)');setTimeout(()=>zone.setAttribute('fill','url(#h)'),250)}
+    document.querySelectorAll('.btns .btn[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===s.chaos&&s.chaos!=='none'||b.dataset.m==='none'&&s.chaos==='none'));
+    last=s;
+  }catch(e){}
+}
+async function loadProof(){try{const p=await (await fetch('/proof')).json();if(!p.tasks)return;
+  $('proof').innerHTML=p.tasks.map(t=>`<div class="pv"><span class="v ${t.ai_safe?'green':'red'}">${t.ai_safe?'AI cannot cause a miss':'AI CAN cause a miss'}</span> · <b>${t.name}</b> (prio ${t.prio}, deadline ${t.deadline_ms} ms): the AI adds at most <b class="${t.ai_us?'red':'green'}">${t.ai_us.toLocaleString()} µs</b>${t.naive_ai_us&&t.ai_us>t.naive_ai_us?` · settings alone would claim ${t.naive_ai_us.toLocaleString()} µs`:''}</div>`).join('')
+   +(p.fuzz?`<div class="pv">fuzzer: <b>${p.fuzz.trials}</b> attacks · worst AI demand <b>${p.fuzz.worst_ai_us.toLocaleString()} µs</b> · proof ${p.fuzz.broken?'<span class="red">BROKEN</span>':'held'}</div>`:'');}catch(e){}}
+document.querySelectorAll('.btns .btn[data-m]').forEach(b=>b.onclick=()=>fetch('/chaos?mode='+b.dataset.m,{method:'POST'}));
+$('reset').onclick=()=>fetch('/reset',{method:'POST'});
+setInterval(tick,60);tick();loadProof();setInterval(loadProof,5000);
+</script></body></html>

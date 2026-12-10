@@ -287,11 +287,41 @@ def observed_worst(tl: Timeline, task: Task) -> tuple[int, int, int]:
     return worst, len(ms), len(cyc)
 
 
+def to_json(proofs: list[Proof], fixed: bool, fuzz_file: str | None = None) -> dict:
+    out = {"config": "fixed" if fixed else "designed", "tasks": [
+        {"name": p.task.name, "prio": p.task.prio, "deadline_ms": p.task.deadline_ns / 1e6, "C_us": round(p.C / 1e3, 1),
+         "ai_us": round(p.ai_ns / 1e3), "naive_ai_us": round(p.naive_ai_ns / 1e3),
+         "core_us": None if p.core_ns is None else round(p.core_ns / 1e3),
+         "tolerance_us": None if p.tolerance_ns is None else round(p.tolerance_ns / 1e3),
+         "J_p999_us": round(p.J_p999 / 1e3), "J_max_us": round(p.J_max / 1e3),
+         "ai_safe": p.ai_safe, "verdict": p.verdict,
+         "terms_us": {k: round(v / 1e3) for k, v in p.terms.items() if v}} for p in proofs]}
+    if fuzz_file and os.path.exists(fuzz_file):
+        import json
+        fz = json.load(open(fuzz_file))
+        out["fuzz"] = {"trials": len(fz), "worst_ai_us": round(max(r["monitor"]["ai_ns"] for r in fz) / 1e3),
+                       "broken": any(r["monitor"]["broken"] for r in fz),
+                       "monitor_misses": sum(r["monitor"]["misses"] for r in fz),
+                       "worst_monitor_us": round(max(r["monitor"]["worst_ns"] for r in fz) / 1e3)}
+    return out
+
+
 if __name__ == "__main__":
-    cal, worst = load(sys.argv[1]), load(sys.argv[2])
-    fl = load(sys.argv[3]) if len(sys.argv) > 3 else None
+    import argparse, json
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cal"); ap.add_argument("burn"); ap.add_argument("flood", nargs="?")
+    ap.add_argument("--fixed", action="store_true"); ap.add_argument("--json")
+    a = ap.parse_args()
+    cal, worst = load(a.cal), load(a.burn)
+    fl = load(a.flood) if a.flood else None
+    if a.json:
+        ps = prove(cal, worst, fl, prios={"monitor": 46} if a.fixed else None)
+        fz = os.path.join(os.path.dirname(a.json), f"fuzz-{'fixed' if a.fixed else 'designed'}.json")
+        json.dump(to_json(ps, a.fixed, fz), open(a.json, "w"), indent=1)
+        print("wrote", a.json)
+        sys.exit(0)
     us = lambda v: "none" if v is None else f"{v / 1e3:.0f} us"
-    for p in prove(cal, worst, fl):
+    for p in prove(cal, worst, fl, prios={"monitor": 46} if a.fixed else None):
         print(f"{p.task.name} (prio {p.task.prio}, deadline {p.task.deadline_ns / 1e6:g} ms): C={us(p.C)}  "
               f"bound with no platform jitter={us(p.core_ns)}  AI adds at most {us(p.ai_ns)} "
               f"(configured budget would claim {us(p.naive_ai_ns)})")
