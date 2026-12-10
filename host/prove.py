@@ -23,7 +23,7 @@ import os
 import sys
 from dataclasses import dataclass, field
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "jitterbug", "host"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # vendored Jitterbug trace engine: ./jitterbug
 from jitterbug.cycles import analyze, cycles, find_thread  # noqa: E402
 from jitterbug.model import RUNNING  # noqa: E402
 from jitterbug.timeline import Timeline  # noqa: E402
@@ -66,12 +66,17 @@ GOVERNOR_GROUP = "governor on the AI's behalf"
 PRIO_AI_HIGH = 38
 
 
+APP_THREADS = {"ctl", "monitor", "keeper", "governor", AI, "leashtap"}
+
+
 def group_of(name: str, base_prio: int) -> str:
+    """Leash's own threads by name; the AI and the governor working for it as one group; everything else (QNX
+    kernel threads, drivers, sshd, ...) as one 'kernel and system threads' term."""
     if name in (AI, "governor"):
         return AI_GROUP
-    if base_prio >= 254 or name.startswith(("clock", "idle", "procnto", "sched_", "fsys", "timer")) or "/" in name:
-        return "kernel and system threads"
-    return name
+    if name in APP_THREADS:
+        return name
+    return "kernel and system threads"
 
 
 def load(path: str) -> Timeline:
